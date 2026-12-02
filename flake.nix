@@ -31,7 +31,6 @@
               python
               pkgs.uv
               pkgs.just
-              pkgs.gnumake # test/bootloader/Makefile
             ];
 
             env = {

@@ -1,4 +1,3 @@
-# Toolchain (the nix devShell provides riscv32-none-elf-*)
 prefix := env("PREFIX", "riscv32-none-elf-")
 
 # Directories
@@ -13,16 +12,20 @@ ldflags := "-T " + sw_dir + "/linker.ld -nostdlib"
 # Build every C program in sw/
 default: build
 
-# Build every C program in sw/ (linked with the bootloader)
+# Build every C program in sw/
 build: bootloader
     #!/usr/bin/env bash
     set -euo pipefail
     for src in {{ sw_dir }}/*.c; do
-        {{ just_executable() }} --justfile {{ justfile() }} _link "$(basename "$src" .c)"
+        {{ just_executable() }} --justfile {{ justfile() }} _link "$(basename "$src" .c)" "$src"
     done
 
 # Build one program from sw/<name>.c
-program name: bootloader (_link name)
+program name: bootloader (_link name sw_dir / name + ".c")
+
+# Rebuild test/instructions/bootloader.hex from test/bootloader/test_bootloader.c
+bootloader-test: bootloader (_link "bootloader_test" "test/bootloader/test_bootloader.c")
+    cp {{ build_dir }}/bootloader_test.hex test/instructions/bootloader.hex
 
 # Assemble the bootloader
 bootloader:
@@ -30,8 +33,8 @@ bootloader:
     {{ prefix }}as {{ asflags }} -o {{ build_dir }}/bootloader.o {{ sw_dir }}/bootloader.s
 
 [private]
-_link name:
-    {{ prefix }}gcc {{ cflags }} -c -o {{ build_dir }}/{{ name }}.o {{ sw_dir }}/{{ name }}.c
+_link name src:
+    {{ prefix }}gcc {{ cflags }} -c -o {{ build_dir }}/{{ name }}.o {{ src }}
     {{ prefix }}ld {{ ldflags }} -o {{ build_dir }}/{{ name }}.elf {{ build_dir }}/bootloader.o {{ build_dir }}/{{ name }}.o
     {{ prefix }}objcopy -O binary {{ build_dir }}/{{ name }}.elf {{ build_dir }}/{{ name }}.bin
     {{ prefix }}objcopy -O verilog --verilog-data-width 4 {{ build_dir }}/{{ name }}.elf {{ build_dir }}/{{ name }}.hex
