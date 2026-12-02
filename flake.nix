@@ -28,6 +28,7 @@
               riscv.binutils
               pkgs.iverilog
               pkgs.gtkwave
+              pkgs.slang-server
               python
               pkgs.uv
               pkgs.just
