@@ -2,7 +2,8 @@ import random
 from test.util import PROJ_PATH, runner
 
 import cocotb
-from cocotb.triggers import Timer
+from cocotb.clock import Clock
+from cocotb.triggers import RisingEdge, Timer
 
 INSTRUCTION_FILE = PROJ_PATH / "test" / "instructions" / "basic.hex"
 
@@ -51,8 +52,12 @@ async def inst_mem_basic(dut):
 
     dut._log.info(f"Testing addresses: {test_addresses}")
 
+    cocotb.start_soon(Clock(dut.clock_i, 10, unit="ns").start())
+    dut.data_addr_i.value = 0
+
     for byte_addr in test_addresses:
         dut.address_i.value = byte_addr
+        await RisingEdge(dut.clock_i)
         await Timer(1, unit="ns")
 
         word_addr = byte_addr // 4

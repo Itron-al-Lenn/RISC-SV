@@ -3,7 +3,7 @@ from test.util import runner
 
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge
+from cocotb.triggers import RisingEdge, Timer
 
 BYTE = 0b000
 HALF_WORD = 0b001
@@ -17,26 +17,28 @@ def test_ram():
 @cocotb.test()
 async def basic_write_read(dut):
     """Test writing and reading bytes, half-words, and words from RAM, including misaligned accesses."""
-    cocotb.start_soon(Clock(dut.clk_i, 10, unit="ns").start())
+    cocotb.start_soon(Clock(dut.clock_i, 10, unit="ns").start())
     dut.unsigned_i.value = 1  # Use unsigned for simplicity
 
-    await RisingEdge(dut.clk_i)
+    await RisingEdge(dut.clock_i)
 
     async def write(address, data, size):
         dut.address_i.value = address
         dut.size_i.value = size
         dut.data_i.value = data
         dut.wr_enable_i.value = 1
-        await RisingEdge(dut.clk_i)
+        await RisingEdge(dut.clock_i)
         dut.wr_enable_i.value = 0
-        await RisingEdge(dut.clk_i)
+        await RisingEdge(dut.clock_i)
 
     async def read(address, size):
         dut.address_i.value = address
         dut.size_i.value = size
         dut.wr_enable_i.value = 0
-        await RisingEdge(dut.clk_i)
-        return dut.output_o.value.integer
+        await RisingEdge(dut.clock_i)
+        # output_o is registered: sample after the edge has updated it
+        await Timer(1, unit="ns")
+        return int(dut.output_o.value)
 
     # Test aligned word
     word_addr = 0x10
