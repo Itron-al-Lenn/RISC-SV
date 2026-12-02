@@ -26,17 +26,13 @@ module inst_mem #(
   end
 
   always_ff @(posedge clock_i) begin
-    if (address_i[31:2] < MEM_SIZE)
-      instruction_reg <= mem[address_i[31:2]];
-    else
-      instruction_reg <= 32'h00000013;  // NOP
+    if (address_i[31:2] < MEM_SIZE) instruction_reg <= mem[address_i[31:2]];
+    else instruction_reg <= 32'h00000013;  // NOP
 
-    if (data_addr_i[31:2] < MEM_SIZE)
-      data_reg <= mem[data_addr_i[31:2]];
-    else
-      data_reg <= 32'h0;
+    if (data_addr_i[31:2] < MEM_SIZE) data_reg <= mem[data_addr_i[31:2]];
+    else data_reg <= 32'h0;
   end
 
   assign instruction_o = instruction_reg;
-  assign data_rdata_o = data_reg;
+  assign data_rdata_o  = data_reg;
 endmodule

@@ -79,9 +79,7 @@ async def basic_write_read(dut):
     byte_data = 0x5A
     await write(byte_addr, byte_data, BYTE)
     read_data = await read(byte_addr, BYTE)
-    assert (read_data & 0xFF) == byte_data, (
-        f"Byte read {read_data:#X} != written {byte_data:#X}"
-    )
+    assert (read_data & 0xFF) == byte_data, f"Byte read {read_data:#X} != written {byte_data:#X}"
 
     # Test misaligned byte (address + 1)
     byte_addr_mis = 0x31
@@ -115,6 +113,4 @@ async def basic_write_read(dut):
             data = random.randint(0, 0xFFFFFFFF)
             await write(addr, data, WORD)
             read_back = await read(addr, WORD)
-            assert read_back == data, (
-                f"Random word: {read_back:#X} != {data:#X} @ {addr:#X}"
-            )
+            assert read_back == data, f"Random word: {read_back:#X} != {data:#X} @ {addr:#X}"

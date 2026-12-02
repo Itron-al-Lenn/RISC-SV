@@ -25,9 +25,9 @@ module de10_lite (
 
   // MMIO Address ranges
   localparam GPIO_BASE = 32'h40000000;
-  localparam GPIO_END = 32'h40000FFF;
-  localparam HEX_BASE = 32'h40001000;
-  localparam HEX_END = 32'h40001FFF;
+  localparam GPIO_END  = 32'h40000FFF;
+  localparam HEX_BASE  = 32'h40001000;
+  localparam HEX_END   = 32'h40001FFF;
 
   // Registers
   logic [9:0] gpio_leds;
@@ -101,12 +101,9 @@ module de10_lite (
 
   // MMIO read mux
   always_comb begin
-    if (mmio_addr >= GPIO_BASE && mmio_addr <= GPIO_END)
-      mmio_rdata = gpio_rdata;
-    else if (mmio_addr >= HEX_BASE && mmio_addr <= HEX_END)
-      mmio_rdata = hex_rdata;
-    else
-      mmio_rdata = 32'h0;
+    if (mmio_addr >= GPIO_BASE && mmio_addr <= GPIO_END) mmio_rdata = gpio_rdata;
+    else if (mmio_addr >= HEX_BASE && mmio_addr <= HEX_END) mmio_rdata = hex_rdata;
+    else mmio_rdata = 32'h0;
   end
 
   system core (

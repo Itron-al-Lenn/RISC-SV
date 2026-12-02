@@ -45,9 +45,7 @@ async def test_bootloader(dut):
             if mmio_data != last_mmio_write:
                 mmio_signals.append(mmio_data)
                 last_mmio_write = mmio_data
-                dut._log.info(
-                    f"Cycle {cycle}: MMIO write to 0x{mmio_addr:08X} = 0x{mmio_data:08X}"
-                )
+                dut._log.info(f"Cycle {cycle}: MMIO write to 0x{mmio_addr:08X} = 0x{mmio_data:08X}")
 
                 # If we got the final signal, we can stop early
                 if mmio_data == 0xF000000F:
@@ -72,9 +70,7 @@ async def test_bootloader(dut):
         # Check if it's an error signal (starts with 0xE)
         if received & 0xF0000000 == 0xE0000000:
             test_num = received & 0x0000000F
-            raise AssertionError(
-                f"Test {test_num} FAILED: received error signal 0x{received:08X}"
-            )
+            raise AssertionError(f"Test {test_num} FAILED: received error signal 0x{received:08X}")
 
         # Check if it matches expected
         if received != expected:
@@ -113,9 +109,7 @@ async def test_data_section_location(dut):
     # First word in .data section should be 0x12345678
     # Read it as little-endian from RAM
     try:
-        value = (
-            int(ram[0]) | (int(ram[1]) << 8) | (int(ram[2]) << 16) | (int(ram[3]) << 24)
-        )
+        value = int(ram[0]) | (int(ram[1]) << 8) | (int(ram[2]) << 16) | (int(ram[3]) << 24)
 
         dut._log.info(f"First word in RAM .data section: 0x{value:08X}")
 
