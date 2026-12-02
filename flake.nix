@@ -30,7 +30,8 @@
               pkgs.gtkwave
               python
               pkgs.uv
-              pkgs.gnumake
+              pkgs.just
+              pkgs.gnumake # test/bootloader/Makefile
             ];
 
             env = {
