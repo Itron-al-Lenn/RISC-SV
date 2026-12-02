@@ -19,3 +19,6 @@ typeCheckingMode = "basic"
 
 [tool.pytest.ini_options]
 filterwarnings = ["ignore:Python runners"]
+
+[tool.ruff]
+line-length = 100
