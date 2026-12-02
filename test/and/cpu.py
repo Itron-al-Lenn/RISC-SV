@@ -8,19 +8,19 @@ from cocotb.triggers import RisingEdge
 @cocotb.test()
 async def test_and_and_andi(dut):
     # Setup clock
-    clock = Clock(dut.clock, 10, units="ns")
+    clock = Clock(dut.clock_i, 10, unit="ns")
     cocotb.start_soon(clock.start())
 
     # Reset the CPU
-    dut.reset.value = 1
-    await RisingEdge(dut.clock)
-    await RisingEdge(dut.clock)
-    dut.reset.value = 0
+    dut.reset_i.value = 1
+    await RisingEdge(dut.clock_i)
+    await RisingEdge(dut.clock_i)
+    dut.reset_i.value = 0
 
     # Run for sufficient clock cycles
     for _ in range(5):
-        await RisingEdge(dut.clock)
-    
+        await RisingEdge(dut.clock_i)
+
     # Verify results
     check_reg(dut, 1, 1000)
     check_reg(dut, 2, 2000)

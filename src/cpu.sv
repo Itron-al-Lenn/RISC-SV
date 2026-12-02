@@ -2,11 +2,21 @@
 
 import types::*;
 
-module cpu #(
-    parameter int MEM_SIZE = 1024
-) (
-    input logic clock,
-    input logic reset
+module cpu (
+    input logic clock_i,
+    input logic reset_i,
+
+    // Instruction Memory
+    output logic [31:0] imem_addr_o,
+    input  logic [31:0] imem_rdata_i,
+
+    // Data Memory
+    output logic [31:0] dmem_addr_o,
+    output logic [31:0] dmem_wdata_o,
+    output logic        dmem_wr_enable_o,
+    output logic        dmem_unsigned_o,
+    output logic [ 1:0] dmem_size_o,
+    input  logic [31:0] dmem_rdata_i
 );
   // Program Counter
   logic     [31:0] pc;
@@ -33,10 +43,6 @@ module cpu #(
   // ALU Signals
   logic     [31:0] alu_result;
 
-  // RAM Signals
-  logic     [31:0] ram_out;
-  logic            ram_wr_enable;
-
   // Branch comparsion
   logic            branch_res;
 
@@ -46,10 +52,18 @@ module cpu #(
 
   assign next_pc = pc + 4;
 
+  assign imem_addr_o = pc;
+  assign instruction = imem_rdata_i;
+
+  assign dmem_addr_o = rs1_data + imm;
+  assign dmem_wdata_o = rs2_data;
+  assign dmem_unsigned_o = funct3[2];
+  assign dmem_size_o = funct3[1:0];
+
   // Control Flow
   always_comb begin
     reg_wr_enable = 1'b0;
-    ram_wr_enable = 1'b0;
+    dmem_wr_enable_o = 1'b0;
     alu_src = REG;
 
     unique case (opcode)
@@ -81,7 +95,8 @@ module cpu #(
       end
 
       7'b0100011: begin  // Store
-        ram_wr_enable = 1'b1;
+        dmem_wr_enable_o = 1'b1;
+        wb_sel           = WB_RAM;
       end
 
       7'b1101111: begin  // JAL
@@ -106,34 +121,27 @@ module cpu #(
       WB_ALU:          rd_data = alu_result;
       WB_IMM:          rd_data = imm;
       WB_PC_IMM:       rd_data = pc + imm;
-      WB_RAM:          rd_data = ram_out;
+      WB_RAM:          rd_data = dmem_rdata_i;
       WB_JAL, WB_JALR: rd_data = next_pc;
       default:         rd_data = 32'b0;
     endcase
   end
 
   // Program Counter Logic
-  always_ff @(posedge clock or posedge reset) begin
-    if (reset) begin
+  always_ff @(posedge clock_i or posedge reset_i) begin
+    if (reset_i) begin
       pc <= 32'h0;
     end else begin
       case (wb_sel)
         WB_B:    pc <= (branch_res) ? pc + imm : next_pc;
         WB_JAL:  pc <= pc + imm;
-        WB_JALR: pc <= (rs1_data + imm) & ~32'b00000000000000000000000000000001;
+        WB_JALR: pc <= (rs1_data + imm) & ~32'b1;
         default: pc <= next_pc;
       endcase
     end
   end
 
   // Module instantiations
-  inst_mem #(
-      .MEM_SIZE(MEM_SIZE)
-  ) instruction_memory (
-      .address_i(pc),
-      .instruction_o(instruction)
-  );
-
   decoder instruction_decoder (
       .inst_i(instruction),
       .opcode_o(opcode),
@@ -146,14 +154,14 @@ module cpu #(
   );
 
   reg_file registers (
-      .clock(clock),
-      .wr_enable(reg_wr_enable),
-      .rd_address(rd_addr),
-      .rs1_address(rs1_addr),
-      .rs2_address(rs2_addr),
-      .rd_data(rd_data),
-      .rs1_data(rs1_data),
-      .rs2_data(rs2_data)
+      .clock_i(clock_i),
+      .wr_enable_i(reg_wr_enable),
+      .rd_address_i(rd_addr),
+      .rs1_address_i(rs1_addr),
+      .rs2_address_i(rs2_addr),
+      .rd_data_i(rd_data),
+      .rs1_data_o(rs1_data),
+      .rs2_data_o(rs2_data)
   );
 
   alu arithmetic_logic_unit (
@@ -162,16 +170,6 @@ module cpu #(
       .operand_2_i(alu_src ? imm : rs2_data),
       .funct7_i(alu_funct7_e'(funct7)),
       .funct3_i(alu_funct3_e'(funct3))
-  );
-
-  ram random_access_memory (
-      .clk_i(clock),
-      .address_i(rs1_data + imm),
-      .unsigned_i(funct3[2]),
-      .size_i(ram_size_e'(funct3[1:0])),
-      .data_i(rs2_data),
-      .wr_enable_i(ram_wr_enable),
-      .output_o(ram_out)
   );
 
   branch_comp branch_comparsion (

@@ -1,3 +1,5 @@
+`timescale 1ns / 1ps
+
 package types;
   typedef enum logic [1:0] {
     EQ = 2'b00,
