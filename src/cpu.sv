@@ -20,7 +20,8 @@ module cpu (
 );
   // Program Counter
   logic     [31:0] pc;
-  logic     [31:0] next_pc;
+  logic     [31:0] pc_plus4;
+  logic     [31:0] pc_next;
 
   // Instruction Fetch
   logic     [31:0] instruction;
@@ -50,10 +51,18 @@ module cpu (
   alu_src_e        alu_src;
   wb_sel_e         wb_sel;
 
-  assign next_pc = pc + 4;
+  // Load stall
+  logic            is_load;
+  logic            load_stall;
+  logic            load_done;
 
-  assign imem_addr_o = pc;
+  assign pc_plus4 = pc + 4;
+
+  assign imem_addr_o = reset_i ? 32'h0 : pc_next;
   assign instruction = imem_rdata_i;
+
+  assign is_load = (opcode == 7'b0000011);
+  assign load_stall = is_load && !load_done;
 
   assign dmem_addr_o = rs1_data + imm;
   assign dmem_wdata_o = rs2_data;
@@ -65,6 +74,7 @@ module cpu (
     reg_wr_enable = 1'b0;
     dmem_wr_enable_o = 1'b0;
     alu_src = REG;
+    wb_sel = WB_ALU;  // unknown opcodes (e.g. FENCE) retire as a NOP
 
     unique case (opcode)
       7'b0110111: begin  // LUI
@@ -113,6 +123,8 @@ module cpu (
       7'b1100011: begin  // Branch
         wb_sel = WB_B;
       end
+
+      default: ;
     endcase
   end
 
@@ -122,22 +134,31 @@ module cpu (
       WB_IMM:          rd_data = imm;
       WB_PC_IMM:       rd_data = pc + imm;
       WB_RAM:          rd_data = dmem_rdata_i;
-      WB_JAL, WB_JALR: rd_data = next_pc;
+      WB_JAL, WB_JALR: rd_data = pc_plus4;
       default:         rd_data = 32'b0;
     endcase
   end
 
   // Program Counter Logic
+  always_comb begin
+    if (load_stall) pc_next = pc;
+    else begin
+      case (wb_sel)
+        WB_B:    pc_next = (branch_res) ? pc + imm : pc_plus4;
+        WB_JAL:  pc_next = pc + imm;
+        WB_JALR: pc_next = (rs1_data + imm) & ~32'b1;
+        default: pc_next = pc_plus4;
+      endcase
+    end
+  end
+
   always_ff @(posedge clock_i or posedge reset_i) begin
     if (reset_i) begin
-      pc <= 32'h0;
+      pc        <= 32'h0;
+      load_done <= 1'b0;
     end else begin
-      case (wb_sel)
-        WB_B:    pc <= (branch_res) ? pc + imm : next_pc;
-        WB_JAL:  pc <= pc + imm;
-        WB_JALR: pc <= (rs1_data + imm) & ~32'b1;
-        default: pc <= next_pc;
-      endcase
+      pc        <= pc_next;
+      load_done <= load_stall;
     end
   end
 
@@ -155,7 +176,7 @@ module cpu (
 
   reg_file registers (
       .clock_i(clock_i),
-      .wr_enable_i(reg_wr_enable),
+      .wr_enable_i(reg_wr_enable && !load_stall),
       .rd_address_i(rd_addr),
       .rs1_address_i(rs1_addr),
       .rs2_address_i(rs2_addr),

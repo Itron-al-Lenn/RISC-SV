@@ -84,7 +84,18 @@ def count_lines(filename):
         return sum(1 for _ in f)
 
 
+LOAD_OPCODE = 0b0000011
+
+
+def count_loads(filename):
+    """Loads take two cycles (they stall one cycle for the registered memory read)."""
+    with open(filename, "r") as f:
+        words = [w for line in f for w in line.split() if not w.startswith("@")]
+    return sum(1 for w in words if int(w, 16) & 0x7F == LOAD_OPCODE)
+
+
 async def run_till_end(dut, instruction_file, extra_cycles=2):
     num_instructions = count_lines(instruction_file)
-    for _ in range(num_instructions + extra_cycles):
+    num_cycles = num_instructions + count_loads(instruction_file) + extra_cycles
+    for _ in range(num_cycles):
         await RisingEdge(dut.clock_i)
