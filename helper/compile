@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -e
+
+# Check if input file provided
+if [ -z "$1" ]; then
+	echo "Usage: $0 <main.c>"
+	exit 1
+fi
+
+# Create directories
+mkdir -p build .quartus/instructions/
+
+# Compile
+riscv32-unknown-elf-gcc \
+	-march=rv32i \
+	-mabi=ilp32 \
+	-T sw/linker.ld \
+	-nostdlib \
+	-O0 \
+	-o build/build.elf \
+	sw/bootloader.s \
+	"$1"
+
+# Convert to binary
+riscv32-unknown-elf-objcopy -O binary build/build.elf build/build.bin
+
+# Convert to MIF
+python3 helper/bin2mif.py build/build.bin >build/build.mif
+
+# Copy to Quartus
+cp build/build.mif .quartus/instructions/
+
+echo "✓ Build complete: .quartus/instructions/build.mif"
