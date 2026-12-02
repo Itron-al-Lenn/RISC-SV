@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -e
 
+PREFIX=${PREFIX:-riscv32-none-elf-}
+
 # Check if input file provided
 if [ -z "$1" ]; then
 	echo "Usage: $0 <main.c>"
@@ -11,7 +13,7 @@ fi
 mkdir -p build .quartus/instructions/
 
 # Compile
-riscv32-unknown-elf-gcc \
+"${PREFIX}gcc" \
 	-march=rv32i \
 	-mabi=ilp32 \
 	-T sw/linker.ld \
@@ -22,7 +24,7 @@ riscv32-unknown-elf-gcc \
 	"$1"
 
 # Convert to binary
-riscv32-unknown-elf-objcopy -O binary build/build.elf build/build.bin
+"${PREFIX}objcopy" -O binary build/build.elf build/build.bin
 
 # Convert to MIF
 python3 helper/bin2mif.py build/build.bin >build/build.mif

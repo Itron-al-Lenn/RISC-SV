@@ -1,5 +1,5 @@
 # Toolchain
-PREFIX = riscv32-unknown-elf-
+PREFIX ?= riscv32-none-elf-
 CC = $(PREFIX)gcc
 AS = $(PREFIX)as
 LD = $(PREFIX)ld

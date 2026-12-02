@@ -1,3 +1,25 @@
-uv.lock
-sim_build/
+# Python / cocotb
+.venv/
 __pycache__/
+.pytest_cache/
+.sim_build/
+sim_build/
+results.xml
+
+# nix / direnv
+.direnv/
+result
+
+# Software build output (make)
+build/
+
+# Quartus generated files (sources: *.qpf, *.qsf, *.sdc, *.qip, IP *.v, src/, instructions/)
+.quartus/db/
+.quartus/incremental_db/
+.quartus/output_files/
+.quartus/greybox_tmp/
+.quartus/.qsys_edit/
+.quartus/*.qws
+.quartus/*_assignment_defaults.qdf
+.quartus/filelist.txt
+.quartus/*_description.txt
